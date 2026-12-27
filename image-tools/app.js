@@ -92,8 +92,8 @@
   }
   async function loadFile(file) {
     if (!file || state.busy) return;
-    const valid = ['image/png','image/jpeg'].includes(file.type) || /\.(png|jpe?g)$/i.test(file.name);
-    if (!valid) { status('PNGまたはJPG画像を選んでください。'); return; }
+    const valid = ['image/png','image/jpeg','image/webp','image/avif'].includes(file.type) || /\.(png|jpe?g|webp|avif)$/i.test(file.name);
+    if (!valid) { status('PNG・JPG・WebP・AVIFの画像を選んでください。'); return; }
     const current = ++state.generation;
     const nextUrl = URL.createObjectURL(file);
     const img = new Image();

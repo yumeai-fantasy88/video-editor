@@ -8,3 +8,23 @@ select{font:inherit;width:100%;max-width:100%;padding:12px;background:var(--rais
 /* v8: constrain the grid track so portrait images cannot expand beyond the preview. */
 .preview-box{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 .preview-box img{min-width:0;min-height:0}
+
+/* v9: AIモデルの保存データは折りたたみ（作業の流れから外す） */
+.model-cache{margin:4px 0 8px}
+.model-cache>summary{cursor:pointer;font-size:13px;color:var(--muted,#a8a29a);padding:8px 0;list-style-position:inside}
+.model-cache[open]>summary{margin-bottom:6px}
+
+/* v10: スマホは見出し1行、プレビュー優先、「画像を作成」を画面下に固定 */
+@media(max-width:800px),(max-width:1024px) and (max-height:500px) and (orientation:landscape){
+ html{scroll-padding-top:calc(56px + env(safe-area-inset-top))}
+ .topbar{position:sticky;top:0;z-index:20;height:calc(45px + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left))}
+ .top-note,.brand>div>small{display:none}.brand strong{font-size:13px;letter-spacing:.04em;white-space:nowrap}.brand strong small{display:inline;margin-left:4px;font-size:11px}
+ .workspace{display:flex;flex-direction:column;min-height:0;padding-bottom:env(safe-area-inset-bottom)}
+ .preview-area{order:-1;padding:10px max(14px,env(safe-area-inset-right)) 15px max(14px,env(safe-area-inset-left))}
+ .settings{border-right:0;padding:21px max(14px,env(safe-area-inset-right)) 25px max(14px,env(safe-area-inset-left))}
+ .preview-area>*{order:3}.preview-area>.preview-box{order:0}.preview-area>.preview-foot,.preview-area>.compare,.preview-area>.result,.preview-area>.status{order:1}.preview-area>.preview-head,.preview-area>.preview-backgrounds{order:2}
+ .preview-area>.preview-head{margin:14px auto 12px}.preview-area>.preview-box{flex:none;height:42vh;height:42dvh;min-height:210px}
+ #convert:not(:disabled){position:fixed;z-index:15;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));width:auto;box-shadow:0 0 0 10px var(--bg),0 40px 0 10px var(--bg)}
+ body:has(#convert:not(:disabled)){padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+}
+@media(max-width:1024px) and (max-height:500px) and (orientation:landscape){.preview-area>.preview-box{height:calc(100dvh - 135px);min-height:170px}}

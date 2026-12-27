@@ -2,7 +2,7 @@ import {PreviewVideoSession} from './preview-video.js';
 import {duplicateText,resetClipColor,resetAllColor} from './model.js';
 import {initFullscreenPreview} from './fullscreen-preview.js';
 import {lookDescriptions,looks,matchGains,imageMean} from './color-settings.js';
-import {newProject,id,clip,layout,total,duration,frameDuration,splitClip,gradeDefault,parseSrt,validateProject,clamp} from './model.js';
+import {newProject,id,clip,layout,total,duration,frameDuration,splitClip,gradeDefault,parseSubtitles,validateProject,clamp} from './model.js';
 import {assets,loadAsset,assetMeta,Renderer,dimensions,mixAudio,exportVideo,AudioReadSession} from './engine.js';
 import {extraFonts} from './fonts.js';
 import {pictureEnd,textPlacement} from './model.js';
@@ -75,7 +75,7 @@ function panel(){
     }
   }
   if(tab==='text'){
-    html='<h2>字幕とテキスト</h2><div class="button-grid">'+btn('addText','＋ テキスト')+btn('srt','SRTを読み込む')+'</div><div class="item-list">'+p.texts.map(x=>`<button data-select="${x.id}" class="${selected===x.id?'active':''}">${esc(x.text)}</button>`).join('')+'</div>';
+    html='<h2>字幕とテキスト</h2><div class="button-grid">'+btn('addText','＋ テキスト')+btn('srt','SRT / LRCを読み込む')+'</div><div class="item-list">'+p.texts.map(x=>`<button data-select="${x.id}" class="${selected===x.id?'active':''}">${esc(x.text)}</button>`).join('')+'</div>';
     if(text){if(pictureEnd(p)&&c.end>pictureEnd(p))html+='<p class="notice">この字幕は映像の終了（'+pictureEnd(p).toFixed(3)+'秒）を越えています。映像がない区間は黒背景になります。</p>'+btn('fitText','字幕を映像の時間内に収める','wide');html+=`<h3>表示内容</h3><textarea data-field="text" aria-label="字幕テキスト">${esc(c.text)}</textarea><label>フォント<select data-field="font">${fonts.map((f,i)=>`<option value="${esc(f)}" ${c.font===f?'selected':''}>${esc(fontNames[i]||f)}</option>`).join('')}</select></label>`+btn('font','＋ フォントファイルを追加','wide');
       html+=number('start','表示開始（秒）',c.start)+number('end','表示終了（秒）',c.end)+range('size','文字サイズ（画面高％）',c.size,1,20,.1)+range('x','横位置（％）',c.x,0,100,1)+range('y','縦位置（％）',c.y,0,100,1)+range('stroke','縁取り（1080p基準px）',c.stroke,0,16,1);
       html+=`<div class="button-grid"><label>文字色 <input type="color" data-field="color" value="${esc(c.color)}"></label><label>縁取り色 <input type="color" data-field="outline" value="${esc(c.outline)}"></label></div><label class="check"><input type="checkbox" data-field="bold" ${c.bold?'checked':''}>太字</label><label class="check"><input type="checkbox" data-field="background" ${c.background?'checked':''}>背景をつける</label>`+'<label>背景色 <input type="color" data-field="backgroundColor" value="'+esc(c.backgroundColor||'#000000')+'"></label>'+range('backgroundOpacity','背景の不透明度',c.backgroundOpacity??.65,0,1,.01)+btn('duplicateText','テキストを複製','wide')+'<p class="sub">複製は同じ時間・位置に重なります。複製後に位置や表示時間を変更できます。</p>'+btn('delete','テキストを削除','wide danger');
@@ -120,6 +120,9 @@ async function importFiles(files){stop();busy=true;$('#workspace').inert=true;tr
 function chooseMedia(relink=false){reconnecting=relink;$('#mediaInput').accept=relink?'video/*,audio/*,image/*,.density.json':'video/*,image/*,.density.json';$('#mediaInput').click();}
 function chooseAudio(){reconnecting=false;$('#audioInput').click();}
 $('#mediaInput').onchange=e=>{importFiles([...e.target.files]);e.target.value='';};
+// PCでは素材をウィンドウへドラッグ＆ドロップして追加できる
+window.addEventListener('dragover',e=>{if([...(e.dataTransfer?.types||[])].includes('Files'))e.preventDefault();});
+window.addEventListener('drop',e=>{const files=[...(e.dataTransfer?.files||[])].filter(f=>/^(video|image|audio)\//.test(f.type)||/\.(mp3|wav|m4a|aac|ogg|opus|flac|aiff?)$/i.test(f.name));if(!files.length)return;e.preventDefault();if(busy){status('処理中です。終わってからもう一度ドロップしてください');return;}importFiles(files);});
 $('#audioInput').onchange=e=>{importFiles([...e.target.files]);e.target.value='';};
 $('#import').onclick=()=>tab==='audio'?chooseAudio():chooseMedia();
 $('#firstImport').onclick=()=>chooseMedia();
@@ -211,7 +214,7 @@ $('#saveProject').onclick=()=>saveBlob(new Blob([JSON.stringify(p,null,2)],{type
 $('#loadProject').onclick=()=>$('#projectInput').click();$('#relink').onclick=()=>{$('#projectDialog').close();chooseMedia(true);};
 $('#projectInput').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const next=validateProject(JSON.parse(await file.text()));checkpoint();p=next;time=0;selected=null;$('#projectDialog').close();refresh();status('編集設定を読み込みました。「素材を再接続」で元のファイルを選んでください');}catch(error){status(error.message);}e.target.value='';};
 $('#newProject').onclick=()=>{if(confirm('新規プロジェクトに切り替えますか？未保存の編集は先に保存してください。')){checkpoint();p=newProject();selected=null;time=0;$('#projectDialog').close();refresh();}};
-$('#srtInput').onchange=async e=>{const file=e.target.files[0];if(!file)return;const cues=parseSrt(await file.text());checkpoint();for(const cue of cues)p.texts.push({id:id(),...cue,font:'sans-serif',size:5,x:50,y:85,stroke:3,color:'#ffffff',outline:'#000000',bold:false,background:false});selected=p.texts.at(-1)?.id;refresh();status(`${cues.length}件の字幕を追加しました`);e.target.value='';};
+$('#srtInput').onchange=async e=>{const file=e.target.files[0];if(!file)return;const cues=parseSubtitles(await file.text(),file.name);checkpoint();for(const cue of cues)p.texts.push({id:id(),...cue,font:'sans-serif',size:5,x:50,y:85,stroke:3,color:'#ffffff',outline:'#000000',bold:false,background:false});selected=p.texts.at(-1)?.id;refresh();status(`${cues.length}件の字幕を追加しました`);e.target.value='';};
 $('#fontInput').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const name='Custom_'+file.name.replace(/[^a-zA-Z0-9]/g,'_'),font=new FontFace(name,await file.arrayBuffer());await font.load();document.fonts.add(font);if(!fonts.includes(name)){fonts.push(name);fontNames.push(file.name);}checkpoint();if(current()&&p.texts.includes(current()))current().font=name;refresh();}catch(error){status('フォントを読み込めませんでした：'+error.message);}e.target.value='';};
 function exportInfo(){const fps=Number($('#exportFps').value),all=Math.max(1,Math.round(total(p)*fps)),trial=Number($('#trialLength').value),start=trial?Math.min(Math.round(time*fps),all-1):0,frames=trial?Math.min(Math.round(trial*fps),all-start):all,seconds=frames/fps,mbps=Number($('#bitrate').value),hasAudio=[...p.clips,...p.audio].some(c=>c.volume>0&&assets.get(c.asset)?.audio),mb=seconds*(mbps+(hasAudio?.192:0))/8;$('#exportInfo').textContent=`${fps} fps · ${frames}フレーム · 実際の尺 ${seconds.toFixed(3)}秒 · 容量の目安 約${Math.ceil(mb)} MB（実際の容量は映像によって変わります）${mb>=950?'。1GB制限の提出にはビットレートを下げてください。':''}`;}
 for(const name of ['exportFps','trialLength','bitrate'])$('#'+name).addEventListener('change',exportInfo);

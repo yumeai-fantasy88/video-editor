@@ -60,6 +60,25 @@ export function parseSrt(text) {
     return end>start ? [{start,end,text:lines.slice(i+1).join('\n')}] : [];
   });
 }
+export function parseLrc(text, fallbackLength=4) {
+  const rows=[];
+  for(const line of text.replace(/\r/g,'').split('\n')){
+    const stamps=[...line.matchAll(/\[(\d{1,2}):(\d{2}(?:[.:]\d{1,3})?)\]/g)];
+    if(!stamps.length) continue;
+    const words=line.replace(/\[[^\]]*\]/g,'').trim();
+    for(const m of stamps) rows.push({start:Number(m[1])*60+Number(m[2].replace(':','.')),text:words});
+  }
+  rows.sort((a,b)=>a.start-b.start);
+  return rows.flatMap((r,i)=>{
+    if(!r.text) return [];
+    const next=rows[i+1]?.start ?? r.start+fallbackLength;
+    const end=Math.min(next,r.start+Math.max(fallbackLength,0.5)*2);
+    return end>r.start ? [{start:r.start,end,text:r.text}] : [];
+  });
+}
+export function parseSubtitles(text, name='') {
+  return /\.lrc$/i.test(name) || (!text.includes('-->') && /\[\d{1,2}:\d{2}/.test(text)) ? parseLrc(text) : parseSrt(text);
+}
 export function validateProject(p) {
   if(p?.version!==1 || ![24,25,30,50,60].includes(p.fps)||!['16:9','9:16','1:1','4:3'].includes(p.ratio)) throw Error('対応していないプロジェクトです');
   for(const key of ['clips','audio','texts','assets']) if(!Array.isArray(p[key])||p[key].length>2000) throw Error('プロジェクト形式が不正です');
