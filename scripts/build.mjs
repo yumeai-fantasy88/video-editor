@@ -4,6 +4,7 @@ await mkdir('docs',{recursive:true});
 await rm('docs/chunks',{recursive:true,force:true});
 await build({entryPoints:['src/app.js'],bundle:true,splitting:true,format:'esm',target:['safari17.4','chrome120'],outdir:'docs',entryNames:'app',chunkNames:'chunks/[name]-[hash]',minify:true,legalComments:'eof'});
 await copyFile('src/index.html','docs/index.html');await copyFile('src/style.css','docs/style.css');
+await copyFile('src/icon.svg','docs/icon.svg');await copyFile('src/icon-180.png','docs/icon-180.png');
 await rm('docs/image-tools',{recursive:true,force:true});
 await cp('image-tools','docs/image-tools',{recursive:true});
 await writeFile('docs/.nojekyll','');
